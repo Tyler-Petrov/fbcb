@@ -8,19 +8,25 @@ site_url = ""
 # Shown under the QR code (e.g. "fbcbellflower.org"). Blank = derived from site_url.
 site_label = ""
 
+# How people RSVP: "text" or "call". Texting to the church phone hasn't been
+# tested yet. If it doesn't work, change this to "call" and rebuild; the poster
+# and door hanger wording both follow it.
+rsvp_method = "text"
+
 # RSVP deadline as it should read on paper, e.g. "Sunday, Nov. 29"
 rsvp_deadline = ""
 
 # Community building street address, e.g. "123 Main St., Bellflower"
 venue_address = ""
 
-# Church street address. Confirmed by Tyler, Nov 9.
-church_address = "302 S Main St., Bellflower"
+# Church address. Confirmed by Tyler, Nov 9.
+church_street = "302 S Main St"
+church_city = "Bellflower, MO 63333"
 
-# Weekly schedule for the table tent, e.g. "9:30 a.m."
-sunday_school_time = ""
-sunday_worship_time = ""
-wednesday_study_time = ""
+# Weekly schedule for the table tent. Confirmed by Tyler, Nov 9.
+sunday_school_time = "9:30 a.m."
+sunday_worship_time = "10:30 a.m."
+wednesday_study_time = "6:00 p.m."
 
 # Fixed facts (from the Nov 8 meeting)
 church_phone = "573-340-1070"

@@ -1,4 +1,14 @@
-{# Shared fonts, palette, and small pieces used by every print file. #}
+{# Shared type, palette, and pieces for every print file.
+
+   The look is the website's "page from the church album": one typeface
+   (Besley), one deep green, cream, thin green rules.
+
+   Paper is not a screen, so the page itself stays unprinted. Office printers
+   can't print to the sheet edge, and a full-page dark fill would come back
+   with a ragged white border, banding, and curled paper. Each piece instead
+   carries one green plate, set well inside the margins in a cream mat, the
+   way a photo is mounted on an album page. Everything else is green type and
+   hairline rules. #}
 {% macro head(title, page_css) -%}
 <!doctype html>
 <html lang="en">
@@ -6,60 +16,88 @@
 <meta charset="utf-8">
 <title>{{ title }}</title>
 <style>
-@font-face { font-family: "Fraunces"; font-weight: 600; src: url("{{ fonts }}/Fraunces-600.woff"); }
-@font-face { font-family: "Fraunces"; font-weight: 800; src: url("{{ fonts }}/Fraunces-800.woff"); }
-@font-face { font-family: "Atkinson"; font-weight: 400; src: url("{{ fonts }}/AtkinsonHyperlegible-400.woff"); }
-@font-face { font-family: "Atkinson"; font-weight: 400; font-style: italic; src: url("{{ fonts }}/AtkinsonHyperlegible-400i.woff"); }
-@font-face { font-family: "Atkinson"; font-weight: 700; src: url("{{ fonts }}/AtkinsonHyperlegible-700.woff"); }
+@font-face { font-family: "Besley"; font-weight: 400; src: url("{{ fonts }}/Besley-400.ttf"); }
+@font-face { font-family: "Besley"; font-weight: 400; font-style: italic; src: url("{{ fonts }}/Besley-400i.ttf"); }
+@font-face { font-family: "Besley"; font-weight: 500; src: url("{{ fonts }}/Besley-500.ttf"); }
+@font-face { font-family: "Besley"; font-weight: 500; font-style: italic; src: url("{{ fonts }}/Besley-500i.ttf"); }
+@font-face { font-family: "Besley"; font-weight: 700; src: url("{{ fonts }}/Besley-700.ttf"); }
+@font-face { font-family: "Besley"; font-weight: 800; src: url("{{ fonts }}/Besley-800.ttf"); }
 
 :root {
-  --ink: #3a2416;      /* warm brown body text */
-  --rust: #9a3412;     /* headline */
-  --gold: #c58a1a;     /* rules and accents */
-  --olive: #5b6b2a;    /* labels */
-  --tint: #f8eedd;     /* the only filled areas; very light to save ink */
+  --green: #0f2f25;   /* type on paper, and the plate */
+  --line: #2f5d4d;    /* hairline rules, and quieter type on paper */
+  --cream: #f4eddc;   /* the mat, and type on the plate */
+  --sage: #b7cabd;    /* quieter type on the plate */
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
-html { color: var(--ink); font-family: "Atkinson", sans-serif; }
-.serif { font-family: "Fraunces", serif; }
-.ph {
-  background: #ffe500; color: #b00000; font-family: "Atkinson", sans-serif;
-  font-weight: 700; font-style: normal; letter-spacing: 0;
-  border: 2px dashed #b00000; padding: 0 .2em; white-space: nowrap;
+html { color: var(--green); font-family: "Besley", serif; font-weight: 400; }
+b, strong { font-weight: 700; }
+.nowrap { white-space: nowrap; }
+.quiet { color: var(--line); }
+i, em, .it { font-style: italic; }
+
+/* The plate: a green block in a cream mat with a hairline around it. */
+.mat { border: .75pt solid var(--line); background: var(--cream); }
+.plate { background: var(--green); color: var(--cream); }
+.plate .quiet { color: var(--sage); }
+.title { font-weight: 800; letter-spacing: -.012em; }
+.title span { display: block; font-style: italic; font-weight: 500; }
+
+/* Label on the left, big time on the right, a rule above each row. */
+.times {
+  list-style: none; display: table; width: 100%; border-collapse: collapse;
+  border-bottom: .75pt solid var(--line);
 }
+.times li { display: table-row; }
+.times li > span { display: table-cell; vertical-align: baseline; border-top: .75pt solid var(--line); }
+.what { font-weight: 500; white-space: nowrap; }
+.what small { display: block; font-weight: 400; font-style: italic; color: var(--line); white-space: nowrap; }
+.time { font-weight: 700; white-space: nowrap; line-height: 1.1; text-align: right; }
+.time small { font-weight: 500; }
+
+/* The RSVP box is the website's button, turned into print. */
+.rsvp { border: 1.5pt solid var(--green); border-radius: 3pt; }
+.rsvp .phone { font-weight: 800; white-space: nowrap; letter-spacing: -.005em; }
+
+/* QR code: dark modules on white, in the same cream mat as the plate. */
+.qr-mat { border: .75pt solid var(--line); background: var(--cream); }
+.qr-white { background: #fff; }
 .qr { display: block; width: 100%; height: auto; }
+.qr-url { font-weight: 700; overflow-wrap: anywhere; }
+
+/* Anything not confirmed yet prints as a loud yellow box. */
+.ph {
+  background: #ffe500; color: #b00000; font-weight: 700; font-style: normal;
+  letter-spacing: 0; border: 1.5pt dashed #b00000; padding: 0 .2em;
+}
 .qr-ph-flag {
-  display: block; margin-top: .25em; background: #ffe500; color: #b00000;
-  border: 2px dashed #b00000; font-weight: 700; text-align: center;
-  font-size: .7em; padding: .1em .2em; line-height: 1.2;
+  display: block; margin-top: .3em; background: #ffe500; color: #b00000;
+  border: 1.5pt dashed #b00000; font-weight: 700; text-align: center;
+  font-size: .72em; padding: .15em .2em; line-height: 1.2;
 }
 {{ page_css }}
 </style>
 </head>
 {%- endmacro %}
 
-{# Three autumn leaves between two thin rules. #}
-{% macro leaves(width="3in") -%}
-<svg class="leaves" style="width: {{ width }}" viewBox="0 0 300 50" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-  <line x1="0" y1="30" x2="100" y2="30" stroke="#c58a1a" stroke-width="2.5"/>
-  <line x1="200" y1="30" x2="300" y2="30" stroke="#c58a1a" stroke-width="2.5"/>
-  {% for x, rot, color in [(120, -20, "#c58a1a"), (150, 0, "#9a3412"), (180, 20, "#5b6b2a")] %}
-  <g transform="translate({{ x }} 46) rotate({{ rot }})">
-    <path d="M0 0 C -14 -12 -14 -32 0 -44 C 14 -32 14 -12 0 0 Z" fill="{{ color }}"/>
-    <line x1="0" y1="2" x2="0" y2="-38" stroke="#fff" stroke-width="2"/>
-  </g>
-  {% endfor %}
-</svg>
+{# "10:30 a.m." as a big time with a small a.m. #}
+{% macro t(value) -%}<span class="time">{{ value|clock }}</span>{%- endmacro %}
+
+{% macro menu_sentence() -%}
+Turkey, dressing, mashed potatoes and gravy, green beans, rolls, salad, and pie and other desserts. Tea, coffee, and water to drink.
 {%- endmacro %}
 
-{% macro menu_items() -%}
-<li>Turkey</li> <li>Dressing</li> <li>Mashed potatoes &amp; gravy</li> <li>Green beans</li>
-<li>Rolls</li> <li>Salad</li> <li>Pie &amp; other desserts</li> <li>Tea, coffee &amp; water</li>
+{# RSVP wording follows rsvp_method in event.toml ("text" or "call"). #}
+{% macro rsvp_head() -%}
+{{ 'RSVP by text' if rsvp_method == 'text' else 'RSVP by phone' }}
+{%- endmacro %}
+{% macro rsvp_lead() -%}
+{{ 'Text your name and how many are coming to' if rsvp_method == 'text' else 'Call with your name and how many are coming' }}
 {%- endmacro %}
 
 {% macro qr_block(caption) -%}
 <div class="qr-block">
-  <div class="qr-frame">{{ qr }}</div>
+  <div class="qr-mat"><div class="qr-white">{{ qr }}</div></div>
   <div class="qr-caption">{{ caption }}</div>
   <div class="qr-url">{{ site_label }}</div>
   {% if not final %}<span class="qr-ph-flag">PLACEHOLDER QR: DO NOT PRINT</span>{% endif %}

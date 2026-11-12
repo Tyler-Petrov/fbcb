@@ -1,52 +1,89 @@
 {% import "base.html" as b with context %}
+{# Table tent on one letter sheet of cardstock. Fold in half at the two tick
+   marks and stand it up like a roof. Each face is 8.5 x 5.5 in. The top half
+   is printed upside down so both faces read right way up once it's folded. #}
 {% set css %}
-/* Letter sheet, folded across the middle into an A-frame tent.
-   The top panel is printed upside down so both sides read upright. */
 @page { size: 8.5in 11in; margin: 0; }
-.sheet { width: 8.5in; height: 11in; position: relative; }
+.sheet { position: relative; width: 8.5in; height: 11in; }
 .panel {
-  position: absolute; left: 0; width: 8.5in; height: 5.5in;
-  padding: .45in .5in .4in;
-  display: flex; gap: .35in; align-items: center;
+  position: absolute; left: 0; width: 8.5in; height: 5.5in; padding: .48in .5in;
+  display: flex; gap: .4in; align-items: stretch;
 }
 .panel.top { top: 0; transform: rotate(180deg); }
 .panel.bottom { top: 5.5in; }
-.fold { position: absolute; top: 5.5in; width: .3in; border-top: 1pt solid #a89a8c; }
-.fold.l { left: 0; } .fold.r { right: 0; }
-.fold-label { position: absolute; top: 5.42in; left: .38in; font-size: 7pt; color: #a89a8c; }
+.fold { position: absolute; top: 5.5in; width: .25in; height: 0; border-top: .5pt solid var(--line); }
+.fold.l { left: .2in; } .fold.r { right: .2in; }
 
-.info { flex: 1; }
-.welcome { font-family: "Fraunces"; font-weight: 800; color: var(--rust); font-size: 30pt; line-height: 1.05; }
-.church { font-weight: 700; font-size: 16pt; color: var(--olive); margin-top: .04in; }
-.leaves { display: block; margin: .08in 0 .06in; height: auto; }
-.sched { border-collapse: collapse; font-size: 16pt; }
-.sched td { padding: .02in .12in .02in 0; line-height: 1.3; }
-.sched td.t { font-weight: 700; white-space: nowrap; }
-.contact { font-size: 14pt; line-height: 1.35; margin-top: .08in; }
-.qr-block { width: 2.05in; text-align: center; }
-.qr-caption { font-weight: 700; font-size: 13pt; line-height: 1.2; margin-top: .06in; }
-.qr-url { font-size: 12pt; line-height: 1.2; }
+.mat { width: 3.3in; flex: none; padding: .08in; display: flex; }
+.plate {
+  flex: 1; padding: .3in .27in .3in;
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.title { font-size: 29pt; line-height: 1.02; white-space: nowrap; }
+.glad { font-size: 14pt; line-height: 1.36; margin-top: .14in; }
+.from { font-style: italic; font-size: 11.5pt; line-height: 1.3; }
+.name { font-weight: 800; font-size: 17pt; line-height: 1.12; margin-top: .03in; letter-spacing: -.01em; }
+.name span { font-style: italic; font-weight: 500; }
+
+.info { flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
+.week { font-style: italic; font-size: 13pt; line-height: 1.3; color: var(--line); }
+.times { margin-top: .09in; }
+.times li > span { padding: .1in 0 .115in; }
+.what { font-size: 14pt; line-height: 1.2; }
+.time { font-size: 25pt; }
+.time small { font-size: 14pt; }
+.find { display: flex; align-items: flex-end; justify-content: space-between; gap: .2in; }
+.contact { font-size: 12.5pt; line-height: 1.36; }
+.contact b { font-weight: 800; }
+.contact .phone { font-weight: 800; font-size: 17pt; line-height: 1.2; white-space: nowrap; }
+.contact .web { margin-top: .09in; }
+.qr-block { width: 1.42in; flex: none; }
+.qr-mat { padding: .055in; }
+.qr-white { padding: .075in; }
+.qr-ph-flag { font-size: 6.5pt; }
 {% endset %}
-{% macro panel(cls) -%}
-<div class="panel {{ cls }}">
-  <div class="info">
-    <div class="welcome">Thank you for eating with us!</div>
-    <div class="church">First Baptist Church of Bellflower</div>
-    {{ b.leaves("2.2in") }}
-    <table class="sched">
-      <tr><td>Sunday School</td><td class="t">Sundays, {{ sunday_school_time }}</td></tr>
-      <tr><td>Worship</td><td class="t">Sundays, {{ sunday_worship_time }}</td></tr>
-      <tr><td>Bible Study</td><td class="t">Wednesdays, {{ wednesday_study_time }}</td></tr>
-    </table>
-    <div class="contact">
-      {{ church_address }}, Bellflower<br>
-      {{ pastor }} · {{ phone }}
+
+{% macro panel(pos) -%}
+<div class="panel {{ pos }}">
+  <div class="mat">
+    <div class="plate">
+      <div>
+        <h1 class="title">Thank you <span>for coming.</span></h1>
+        <p class="glad">We're glad you shared this meal with us. You're welcome any week, just as you are.</p>
+      </div>
+      <div>
+        <p class="from quiet">From your neighbors at</p>
+        <p class="name">First Baptist Church <span>of Bellflower</span></p>
+      </div>
     </div>
   </div>
-  {{ b.qr_block("Scan for our website") }}
+  <div class="info">
+    <div>
+      <p class="week">Every week</p>
+      <ul class="times">
+        <li><span class="what">Sunday school</span> {{ b.t(sunday_school_time) }}</li>
+        <li><span class="what">Sunday worship</span> {{ b.t(sunday_worship_time) }}</li>
+        <li><span class="what">Wednesday Bible study</span> {{ b.t(wednesday_study_time) }}</li>
+      </ul>
+    </div>
+    <div class="find">
+      <div class="contact">
+        <b>{{ church_street }}</b><br>
+        {{ church_city }}
+        <div class="web">{{ pastor }}</div>
+        <div class="phone">{{ phone }}</div>
+        <div class="web">Scan for our website<div class="qr-url">{{ site_label }}</div></div>
+      </div>
+      <div class="qr-block">
+        <div class="qr-mat"><div class="qr-white">{{ qr }}</div></div>
+        {% if not final %}<span class="qr-ph-flag">PLACEHOLDER QR: DO NOT PRINT</span>{% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 {%- endmacro %}
-{{ b.head("Friendsgiving table tent", css) }}
+
+{{ b.head("First Baptist Church of Bellflower table tent", css) }}
 <body>
 <div class="sheet">
   {{ panel("top") }}

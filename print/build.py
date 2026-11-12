@@ -22,8 +22,20 @@ CONFIG = ROOT / "event.toml"
 OUT = ROOT / "out"
 PLACEHOLDER_URL = "https://example.com/FBCB-PLACEHOLDER"
 
-# Ink colors for the QR code. Dark brown reads as black to scanners.
-QR_DARK = "#2b1a0f"
+# QR ink: the church green. It is close to black, so scanners read it fine.
+QR_DARK = "#0f2f25"
+RSVP_METHODS = ("text", "call")
+
+
+def clock(value) -> Markup:
+    """'10:30 a.m.' -> big time with a small 'a.m.'. Placeholders pass through."""
+    text = str(value)
+    if isinstance(value, Markup) and "<" in text:
+        return value
+    head, _, tail = text.rpartition(" ")
+    if not head:
+        return escape(text)
+    return Markup(f"{escape(head)} <small>{escape(tail)}</small>")
 
 
 def set_url(url: str) -> None:
@@ -46,6 +58,9 @@ def main() -> None:
         set_url(args.url.strip())
 
     cfg = tomllib.loads(CONFIG.read_text())
+    rsvp_method = str(cfg.get("rsvp_method", "text")).strip().lower()
+    if rsvp_method not in RSVP_METHODS:
+        sys.exit(f'rsvp_method in event.toml must be "text" or "call", got: {rsvp_method!r}')
     missing: list[str] = []
 
     def field(key: str, label: str) -> Markup:
@@ -80,6 +95,12 @@ def main() -> None:
     qr.save(qr_svg, scale=10, border=4, dark=QR_DARK, light="#ffffff")
     # 40 px per module: about 2,000 px wide, sharp at any print size used here.
     qr.save(qr_png, scale=40, border=4, dark=QR_DARK, light="#ffffff")
+    # Vector copies for print: sharp at any size. One module = 4 pt, so the
+    # code is about 2 in wide before scaling.
+    qr_pdf = qr_dir / f"{stem}.pdf"
+    qr_eps = qr_dir / f"{stem}.eps"
+    qr.save(qr_pdf, scale=4, border=4, dark=QR_DARK, light="#ffffff")
+    qr.save(qr_eps, scale=4, border=4, dark=QR_DARK, light="#ffffff")
     qr_inline = Markup(
         qr.svg_inline(scale=1, border=0, dark=QR_DARK, omitsize=True, svgclass="qr")
     )
@@ -89,13 +110,19 @@ def main() -> None:
         loader=FileSystemLoader(ROOT / "templates"),
         autoescape=select_autoescape(["html"]),
     )
+    env.filters["clock"] = clock
+    street = field("church_street", "CHURCH STREET ADDRESS")
+    city = field("church_city", "CHURCH CITY, STATE, ZIP")
     ctx = dict(
         final=final,
         qr=qr_inline,
         site_label=site_label,
         rsvp_deadline=field("rsvp_deadline", "RSVP DEADLINE"),
         venue_address=field("venue_address", "COMMUNITY BUILDING ADDRESS"),
-        church_address=field("church_address", "CHURCH STREET ADDRESS"),
+        church_street=street,
+        church_city=city,
+        church_address=Markup(f"{street}, {city}"),
+        rsvp_method=rsvp_method,
         sunday_school_time=field("sunday_school_time", "TIME"),
         sunday_worship_time=field("sunday_worship_time", "TIME"),
         wednesday_study_time=field("wednesday_study_time", "TIME"),
@@ -115,25 +142,39 @@ def main() -> None:
         missing.remove("TIME")
 
     jobs = [
-        ("poster.html", "poster-11x14.pdf", dict(page_w="11in", page_h="14in")),
-        ("poster.html", "poster-11x17-tabloid.pdf", dict(page_w="11in", page_h="17in")),
-        ("door-hanger.html", "door-hanger-4.25x11.pdf", dict(two_up=False)),
-        ("door-hanger.html", "door-hanger-2up-letter.pdf", dict(two_up=True)),
-        ("table-tent.html", "table-tent-letter.pdf", {}),
+        # template, file, expected page count, template settings
+        ("poster.html", "poster-11x14.pdf", 1, dict(page_w="11in", page_h="14in")),
+        ("poster.html", "poster-11x17-tabloid.pdf", 1, dict(page_w="11in", page_h="17in")),
+        ("door-hanger.html", "door-hanger-4.25x11.pdf", 2, dict(two_up=False)),
+        ("door-hanger.html", "door-hanger-2up-letter.pdf", 2, dict(two_up=True)),
+        ("table-tent.html", "table-tent-letter.pdf", 1, {}),
     ]
     html_dir = OUT / "html"
     html_dir.mkdir(parents=True, exist_ok=True)
     for old in OUT.glob("*.pdf"):
         old.unlink()
+    previews = OUT / "previews"
+    if previews.exists():
+        shutil.rmtree(previews)
+    previews.mkdir()
     pdfs = []
-    for template, pdf_name, extra in jobs:
+    for template, pdf_name, pages, extra in jobs:
         html = env.get_template(template).render(**ctx, **extra)
         html_path = html_dir / pdf_name.replace(".pdf", ".html")
         html_path.write_text(html)
         pdf_path = OUT / pdf_name
-        HTML(string=html, base_url=str(ROOT)).write_pdf(pdf_path)
+        doc = HTML(string=html, base_url=str(ROOT)).render()
+        if len(doc.pages) != pages:
+            # Content that doesn't fit spills onto an extra page.
+            sys.exit(f"{pdf_name}: expected {pages} page(s), got {len(doc.pages)}. Something overflows.")
+        doc.write_pdf(pdf_path)
         pdfs.append(pdf_path)
         print(f"  wrote {pdf_path.relative_to(ROOT)}")
+        # Low-resolution page images, for checking the layout by eye.
+        subprocess.run(
+            ["pdftoppm", "-r", "60", "-png", str(pdf_path), str(previews / pdf_path.stem)],
+            check=True,
+        )
 
     # ---- Scan test -------------------------------------------------------
     print("\nScan test (zbarimg):")
@@ -142,6 +183,14 @@ def main() -> None:
         svg_png = Path(tmp) / qr_svg.name
         subprocess.run(["rsvg-convert", "-w", "600", str(qr_svg), "-o", str(svg_png)], check=True)
         ok &= scan(svg_png, qr_data)
+        for vector in (qr_pdf, qr_eps):
+            vec_png = Path(tmp) / f"{vector.name}.png"
+            subprocess.run(
+                ["gs", "-q", "-dBATCH", "-dNOPAUSE", "-dSAFER", "-dEPSCrop", "-r300",
+                 "-sDEVICE=png16m", f"-sOutputFile={vec_png}", str(vector)],
+                check=True,
+            )
+            ok &= scan(vec_png, qr_data, name=vector.name)
     for pdf in pdfs:
         ok &= scan_pdf(pdf, qr_data)
     if not ok:
@@ -167,10 +216,10 @@ def zbar(path: Path) -> list[str]:
     return [line for line in r.stdout.splitlines() if line]
 
 
-def scan(path: Path, expected: str) -> bool:
+def scan(path: Path, expected: str, name: str = "") -> bool:
     found = zbar(path)
     good = bool(found) and all(f == expected for f in found)
-    print(f"  {'PASS' if good else 'FAIL'}  {path.name}: {found or 'no code found'}")
+    print(f"  {'PASS' if good else 'FAIL'}  {name or path.name}: {found or 'no code found'}")
     return good
 
 
